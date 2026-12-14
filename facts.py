@@ -25,6 +25,7 @@ k = t[t.fy == 2027].set_index("group")
 g27 = d[d.fy == 2027]
 F["requests_fy2027"] = len(g27)
 F["requests_range"] = [int(x) for x in d.groupby("fy").size().agg(["min", "max"])]
+F["requests_total"] = len(d)
 F["boards"] = int(g27.board.nunique())
 F["median_per_board"] = int(g27.groupby("board").size().median())
 F["min_max_per_board"] = [int(x) for x in g27.groupby("board").size().agg(["min", "max"])]
@@ -38,6 +39,7 @@ tn = g27.topic.map(name)
 for top in ("Park repairs and upgrades", "Street reconstruction and repair", "Trash collection and cleanliness",
             "Traffic and pedestrian safety", "Flooding and sewers"):
     F["topic:" + top] = dict(n=int((tn == top).sum()), share=round(100 * (tn == top).mean(), 1), boards=int(g27[tn == top].board.nunique()))
+F["topics"] = len(name)
 F["catch_all_share"] = round(100 * g27.category.str.startswith("Other").mean())
 top_agency = g27.groupby("board").group.agg(lambda x: x.value_counts().index[0])
 F["boards_top_agency_parks"] = int((top_agency == "Parks").sum())
@@ -96,6 +98,7 @@ for grp in ("Parks", "Housing Preservation (HPD)", "Environmental Protection", "
     F["trend:" + grp] = {col: {2020: round(float(s.loc[2020, col]), 1), 2027: round(float(s.loc[2027, col]), 1),
                               "min": round(float(s[col].min()), 1), "max": round(float(s[col].max()), 1)}
                         for col in ("req_share", "exp_share", "exp_full_share", "cap_req_share", "cap_share")}
+F["police_req_share_by_year"] = {int(fy): round(float(v), 1) for fy, v in t[t.group == "Police"].set_index("fy").req_share.items()}
 pf_ = t[t.group == "Parks"].set_index("fy").expense_full
 F["parks_full_m"] = {2020: round(pf_[2020] / 1e6), 2027: round(pf_[2027] / 1e6)}
 F["parks_full_growth_pct"] = round(100 * (pf_[2027] / pf_[2020] - 1))

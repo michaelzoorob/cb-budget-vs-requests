@@ -4,6 +4,7 @@
   3411,
   3820
  ],
+ "requests_total": 29428,
  "boards": 59,
  "median_per_board": 61,
  "min_max_per_board": [
@@ -43,6 +44,7 @@
   "share": 4.4,
   "boards": 44
  },
+ "topics": 50,
  "catch_all_share": 34,
  "boards_top_agency_parks": 34,
  "boards_top_agency_dot": 19,
@@ -494,6 +496,16 @@
    "min": 4.7,
    "max": 8.7
   }
+ },
+ "police_req_share_by_year": {
+  "2020": 6.0,
+  "2021": 5.9,
+  "2022": 4.7,
+  "2023": 4.9,
+  "2024": 5.0,
+  "2025": 5.4,
+  "2026": 5.7,
+  "2027": 6.1
  },
  "parks_full_m": {
   "2020": 939,
