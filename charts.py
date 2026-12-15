@@ -4,8 +4,8 @@
 
 Reads data/requests.csv.gz, data/budget_vs_requests_by_year.csv, the expense and capital files from
 pull_budget.py, and topic names from data/topics.csv. Colors follow a colorblind-checked categorical
-palette in a fixed order: each agency keeps its color across charts, and the topic chart groups topics
-under their agency so that neighboring colors are always adjacent palette slots.
+palette in a fixed order, and each agency keeps its color across charts. The two FY2027 comparisons are
+scatter plots on equal linear axes with a parity line.
 """
 import os
 
@@ -49,30 +49,106 @@ SHORT = {"Environmental Protection": "Environmental Protection", "Housing Preser
          "Small Business + EDC": "Small Business + EDC", "Health & Mental Hygiene": "Health (DOHMH)", "Social services (HRA + DHS)": "Social services (HRA + DHS)",
          "Pensions, debt service and central costs": "Pensions, debt service, central costs", "Unallocated citywide costs": "Reserves, MTA subsidies, other", "MTA / NYC Transit": "MTA (City capital)", "NYCHA": "NYCHA (City capital)",
          "Correction": "Correction", "Health + Hospitals": "Health + Hospitals", "Citywide Admin. Services": "Citywide Admin. Services"}
-def butterfly(rows, left_title, right_title, title, sub, source, path, xmax=34):
-    """rows: list of (group, left value, right value), top to bottom. Left bars grow leftward from the center labels."""
-    n = len(rows)
-    fig = plt.figure(figsize=(9, 0.42 * n + 2.1), dpi=200)
-    top = 1 - 1.35 / (0.42 * n + 2.1); bot = 0.55 / (0.42 * n + 2.1)
-    axl = fig.add_axes([0.03, bot, 0.33, top - bot]); axr = fig.add_axes([0.64, bot, 0.33, top - bot])
-    for ax in (axl, axr):
-        ax.set_ylim(-0.6, n - 0.4); ax.set_xlim(0, xmax); ax.set_xticks([]); ax.set_yticks([])
-        for sp in ax.spines.values(): sp.set_visible(False)
-    axl.invert_xaxis()
-    for i, (grp, lv, rv) in enumerate(rows):
-        y = n - 1 - i; col = AGENCY_COLOR.get(grp, OTHER)
-        if lv > 0: rounded_hbar(axl, y, 0, lv, 0.6, col)
-        if rv > 0: rounded_hbar(axr, y, 0, rv, 0.6, col)
-        fmt = lambda v: "0%" if v == 0 else (f"{v:.1f}%" if v >= 1 else f"{v:.2f}%".replace("0.", "0.", 1))
-        axl.text(lv + 0.5, y, fmt(lv), ha="right", va="center", fontsize=9, color=INK)
-        axr.text(rv + 0.5, y, fmt(rv), ha="left", va="center", fontsize=9, color=INK)
-        fig.text(0.5, axl.transData.transform((0, y))[1] / fig.bbox.height, SHORT.get(grp, grp), ha="center", va="center", fontsize=9.5, color=INK, fontweight="bold" if grp in AGENCY_COLOR else "normal")
-    for ax, ttl, ha, x in ((axl, left_title, "right", 0.36), (axr, right_title, "left", 0.64)):
-        fig.text(x, top + 0.012, ttl, ha=ha, va="bottom", fontsize=10, color=INK2)
-    axl.plot([0, 0], [-0.5, n - 0.5], color=BASE, lw=1); axr.plot([0, 0], [-0.5, n - 0.5], color=BASE, lw=1)
-    fig.text(0.012, 1 - 0.18 / (0.42 * n + 2.1), title, fontsize=14, fontweight="bold", color=INK, va="top")
-    fig.text(0.012, 1 - 0.52 / (0.42 * n + 2.1), sub, fontsize=9.5, color=INK2, va="top")
-    fig.text(0.012, 0.12 / (0.42 * n + 2.1), source, fontsize=8, color=INK2, va="bottom")
+NAME_S = {"Environmental Protection": "Env. Protection", "Education (DOE + SCA)": "Education", "Social services (HRA + DHS)": "Social services",
+          "Unallocated citywide costs": "Reserves, MTA subsidies", "Health & Mental Hygiene": "Health (DOHMH)", "Housing Preservation (HPD)": "Housing (HPD)",
+          "Public libraries": "Libraries", "MTA / NYC Transit": "MTA"}
+def scatter(rows, xlab, ylab, title, sub, source, path, hi, box, detail_w, prefer=None, callouts=None):
+    """rows: (group, share of requests, share of the money). Plain percent axes on the same scale, so the dashed
+    parity line runs at 45 degrees. The crowded corner near zero (x up to box[0], y up to box[1]) is enlarged
+    in a second panel, on the same kind of scale, where those agencies are labeled. Labels sit next to their
+    points, or farther out with a leader line; prefer maps an agency to a label spot by hand. callouts maps
+    an agency inside the box to a spot (x, y in data units) in the main panel for a label with an arrow."""
+    from matplotlib.transforms import Bbox
+    from matplotlib.patches import Rectangle
+    import matplotlib.patheffects as pe
+    halo = [pe.withStroke(linewidth=3.5, foreground=SURF)]
+    bx, by = box
+    W_IN, L_IN, SIDE, T_IN, G_IN, DT_IN, B_IN = 7.6, 1.15, 4.75, 1.75, 0.8, 0.35, 1.05
+    DW = detail_w; DH = DW * by / bx
+    H_IN = T_IN + SIDE + G_IN + DT_IN + DH + B_IN
+    fig = plt.figure(figsize=(W_IN, H_IN), dpi=200)
+    ax = fig.add_axes([L_IN / W_IN, (B_IN + DH + DT_IN + G_IN) / H_IN, SIDE / W_IN, SIDE / H_IN])
+    dx_ = fig.add_axes([L_IN / W_IN, B_IN / H_IN, DW / W_IN, DH / H_IN])
+    def frame(a, x1, y1, major, label_every):
+        a.set_xlim(0, x1); a.set_ylim(0, y1)
+        for sp in a.spines.values(): sp.set_visible(False)
+        for v in np.arange(0, x1 + 1e-9, major): a.axvline(v, color=BASE if v == 0 else GRID, lw=0.8, zorder=0)
+        for v in np.arange(0, y1 + 1e-9, major): a.axhline(v, color=BASE if v == 0 else GRID, lw=0.8, zorder=0)
+        xt = np.arange(0, x1 + 1e-9, label_every); yt = np.arange(0, y1 + 1e-9, label_every)
+        a.set_xticks(xt); a.set_yticks(yt); a.tick_params(length=0, pad=6)
+        a.set_xticklabels([f"{v:g}%" for v in xt], fontsize=10, color=INK2); a.set_yticklabels([f"{v:g}%" for v in yt], fontsize=10, color=INK2)
+        a.set_xlabel(xlab, fontsize=11, color=INK2, labelpad=8); a.set_ylabel(ylab, fontsize=11, color=INK2, labelpad=8)
+        m = min(x1, y1); a.plot([0, m], [0, m], color=INK2, lw=1.2, ls=(0, (4, 3)), zorder=2)
+    frame(ax, hi, hi, 5, 5)
+    frame(dx_, bx, by, 1, 1 if bx <= 8 else 2)
+    ax.add_patch(Rectangle((0, 0), bx, by, fill=False, edgecolor=INK2, lw=1.0, ls=(0, (3, 2)), zorder=3))
+    inside = lambda x, y: x <= bx and y <= by
+    for grp, x, y in rows:
+        col = AGENCY_COLOR.get(grp, OTHER)
+        ax.scatter([x], [y], s=60 if inside(x, y) else 95, color=col, edgecolors=SURF, linewidths=1.2, zorder=4, clip_on=False)
+        if inside(x, y): dx_.scatter([x], [y], s=95, color=col, edgecolors=SURF, linewidths=1.6, zorder=4, clip_on=False)
+    fig.canvas.draw(); R = fig.canvas.get_renderer()
+    fig.text(L_IN / W_IN, (B_IN + DH + 0.08) / H_IN, "The dashed box near zero, enlarged", fontsize=10.5, fontweight="bold", color=INK, va="bottom")
+    D8 = {"r": (1, 0, "left", "center"), "l": (-1, 0, "right", "center"), "a": (0, 1, "center", "bottom"), "b": (0, -1, "center", "top"),
+          "ur": (0.8, 0.8, "left", "bottom"), "ul": (-0.8, 0.8, "right", "bottom"), "lr": (0.8, -0.8, "left", "top"), "ll": (-0.8, -0.8, "right", "top")}
+    C = {k + s: (ux * d, uy * d, ha, va) for k, (ux, uy, ha, va) in D8.items() for s, d in (("", 9), ("2", 26), ("3", 46))}
+    prefer = prefer or {}
+    def label_axes(a, pts, notes):
+        taken = []
+        for t in a.get_xticklabels() + a.get_yticklabels() + [a.xaxis.label, a.yaxis.label]: taken.append(("axis text", t.get_window_extent(R)))
+        for grp, x, y in pts:
+            px, py = a.transData.transform((x, y)); taken.append(("point: " + grp, Bbox.from_extents(px - 9, py - 9, px + 9, py + 9)))
+        x1, y1 = a.get_xlim()[1], a.get_ylim()[1]; m = min(x1, y1)
+        line = [a.transData.transform((v, v)) for v in np.linspace(0, m, 400)]
+        crosses = lambda bb: any(bb.contains(px, py) for px, py in line)
+        for text, spots, kw in notes:
+            for sx, sy, ha, va in spots:
+                t = a.text(sx * x1, sy * y1, text, ha=ha, va=va, color=INK2, path_effects=halo, **kw)
+                bb = t.get_window_extent(R).expanded(1.04, 1.1)
+                if not any(bb.overlaps(o) for _, o in taken) and (kw.get("rotation") or not crosses(bb)):
+                    taken.append(("note", bb)); break
+                t.remove()
+            else:
+                raise AssertionError("no free spot for the note: " + text)
+        ab = a.get_window_extent(); lo_x, hi_x, lo_y, hi_y = 6, fig.bbox.width - 6, ab.y0 - 4, ab.y1 + 4
+        for grp, x, y in sorted(pts, key=lambda p: (p[0] not in prefer, -abs(p[2] - p[1]))):
+            base = ["l", "ul", "a", "ll", "b", "r", "ur", "lr"] if y > x else ["r", "lr", "b", "ur", "a", "l", "ll", "ul"]
+            order = [k + s for s in ("", "2", "3") for k in base]
+            keep, why = None, []
+            tries = [(prefer[grp], False)] if grp in prefer else []
+            for key, strict in tries + [(k_, s_) for s_ in (True, False) for k_ in order]:
+                if keep: break
+                ox, oy, ha, va = C[key]
+                lead = dict(arrowstyle="-", color=INK2, lw=0.7, shrinkA=1, shrinkB=6) if key[-1].isdigit() else None
+                t = a.annotate(NAME_S.get(grp, SHORT.get(grp, grp)), (x, y), xytext=(ox, oy), textcoords="offset points", ha=ha, va=va, fontsize=10.5, color=INK,
+                               fontweight="bold" if grp in AGENCY_COLOR else "normal", zorder=5, annotation_clip=False, path_effects=halo, arrowprops=lead)
+                t.get_window_extent(R)  # places the text
+                bb = matplotlib.text.Text.get_window_extent(t, R).expanded(1.04, 1.12)  # the text alone, without its leader line
+                ok_in = bb.x0 > lo_x and bb.x1 < hi_x and bb.y0 > lo_y and bb.y1 < hi_y
+                hits = [n for n, o in taken if bb.overlaps(o)]
+                if ok_in and not hits and not (strict and crosses(bb)):
+                    keep = (t, bb)
+                else:
+                    why.append(f"{key}: " + ("outside" if not ok_in else ", ".join(hits) if hits else "crosses the line"))
+                    t.remove()
+            if keep is None:
+                raise AssertionError(f"no free spot for the {grp} label: " + "; ".join(dict.fromkeys(why)))
+            taken.append(("label: " + grp, keep[1]))
+    big = [r for r in rows if not inside(r[1], r[2])]; small = [r for r in rows if inside(r[1], r[2])]
+    eq = ("Equal shares", [(0.78, 0.8, "center", "bottom"), (0.6, 0.62, "center", "bottom"), (0.45, 0.47, "center", "bottom")], dict(rotation=45, rotation_mode="anchor", fontsize=10))
+    label_axes(ax, big, [("Bigger share of the money\nthan of the requests", [(0.03, 0.97, "left", "top"), (0.03, 0.8, "left", "top"), (0.25, 0.97, "left", "top")], dict(fontsize=10.5)),
+                         ("Bigger share of the requests\nthan of the money", [(0.97, 0.03, "right", "bottom"), (0.97, 0.18, "right", "bottom"), (0.97, 0.33, "right", "bottom")], dict(fontsize=10.5)),
+                         eq])
+    for grp, (lx, ly) in (callouts or {}).items():
+        x, y = next((r[1], r[2]) for r in rows if r[0] == grp)
+        ax.annotate(NAME_S.get(grp, SHORT.get(grp, grp)), (x, y), xytext=(lx, ly), textcoords="data", ha="left", va="center", fontsize=10.5, color=INK,
+                    fontweight="bold" if grp in AGENCY_COLOR else "normal", zorder=5, path_effects=halo,
+                    arrowprops=dict(arrowstyle="-|>", mutation_scale=9, color=INK2, lw=0.9, shrinkA=3, shrinkB=5))
+    m = min(bx, by)
+    label_axes(dx_, small, [("Equal shares", [(0.62 * m / bx, 0.64 * m / by, "center", "bottom"), (0.4 * m / bx, 0.42 * m / by, "center", "bottom")], dict(rotation=45, rotation_mode="anchor", fontsize=10))])
+    fig.text(0.015, 1 - 0.16 / H_IN, title, fontsize=14, fontweight="bold", color=INK, va="top", linespacing=1.25)
+    fig.text(0.015, 1 - 0.84 / H_IN, sub, fontsize=10, color=INK2, va="top", linespacing=1.3)
+    fig.text(0.015, 0.1 / H_IN, source, fontsize=8.5, color=INK2, va="bottom", linespacing=1.3)
     fig.savefig(path, dpi=200)
 
 REQ = pd.read_csv(os.path.join(D, "requests.csv.gz"), dtype=str)
@@ -154,20 +230,27 @@ exp_bn = EXP_TOT[2027] / 1e9; cap_bn = c.amount.sum() / 1e9
 k.loc["Correction", ["cap_req_share", "cap_share"]] = [0.0, 100 * c[c.agency_number == "072"].amount.sum() / c.amount.sum()]
 EXP = ["Parks", "Aging", "Transportation", "Public libraries", "Sanitation", "Housing Preservation (HPD)", "Health & Mental Hygiene",
        "Environmental Protection", "Police", "Fire", "Social services (HRA + DHS)", "Education (DOE + SCA)", "Unallocated citywide costs"]
-rows = sorted([(gr, float(k.loc[gr, "exp_req_share"]), float(k.loc[gr, "exp_full_share"])) for gr in EXP], key=lambda r: -(r[1] / r[2]) if r[1] else 0)
-butterfly(rows, "Share of expense requests", "Share of the expense budget",
-          "Parks and streets draw a far bigger share of requests than of the expense budget",
-          f"FY2027. Left, each agency's share of the {n_exp:,} expense requests. Right, its share of the ${exp_bn:.0f} billion adopted expense budget,\ncounting the pensions, fringe benefits, and debt service the City budgets centrally for it, as OMB allocates them.\nAgencies run from most to least requested relative to their budget share.",
-          "Sources: community board budget requests (NYC DCP and OMB); OMB adopted expense budget and Additional Costs Allocation (NYC Open Data).",
-          os.path.join(OUT, "2_expense_fy2027.png"), xmax=40)
+rows = [(gr, float(k.loc[gr, "exp_req_share"]), float(k.loc[gr, "exp_full_share"])) for gr in EXP]
+scatter(rows, "Share of expense requests", "Share of the expense budget",
+        "Parks and streets draw a far bigger share of requests\nthan of the expense budget",
+        f"FY2027. Each point is an agency, placed by its share of the {n_exp:,} expense requests (across)\n"
+        f"and its share of the ${exp_bn:.0f} billion adopted expense budget (up), counting the pensions, fringe\n"
+        "benefits, and debt service the City budgets centrally for it, as OMB allocates them. The dashed\n"
+        "line marks equal shares.",
+        "Sources: community board budget requests (NYC DCP and OMB); OMB adopted expense budget and\nAdditional Costs Allocation (NYC Open Data).",
+        os.path.join(OUT, "2_expense_fy2027.png"), hi=36, box=(13.5, 5.2), detail_w=6.2,
+        prefer={"Education (DOE + SCA)": "r", "Social services (HRA + DHS)": "r"}, callouts={"Transportation": (15.4, 8.2), "Parks": (17.2, 5.0)})
 CAP = ["Parks", "Police", "Public libraries", "Transportation", "Sanitation", "Fire", "MTA / NYC Transit", "NYCHA", "Small Business + EDC",
        "Education (DOE + SCA)", "Environmental Protection", "Housing Preservation (HPD)", "Health + Hospitals", "Correction"]
-rows = sorted([(gr, float(k.loc[gr, "cap_req_share"]), float(k.loc[gr, "cap_share"])) for gr in CAP], key=lambda r: -(r[1] / r[2]) if r[1] else 0)
-butterfly(rows, "Share of capital requests", "Share of the capital commitment plan",
-          "Parks and streets also draw a bigger share of capital requests than of the capital plan",
-          f"FY2027. Left, each agency's share of the {n_cap:,} capital requests. Right, its share of the ${cap_bn:.1f} billion in commitments the City\nplanned for FY2027. Agencies run from most to least requested relative to their share of the plan.",
-          "Sources: community board budget requests (NYC DCP and OMB); OMB Capital Commitment Plan, September 2026 (NYC Open Data).",
-          os.path.join(OUT, "3_capital_fy2027.png"))
+rows = [(gr, float(k.loc[gr, "cap_req_share"]), float(k.loc[gr, "cap_share"])) for gr in CAP]
+scatter(rows, "Share of capital requests", "Share of the capital commitment plan",
+        "Parks and streets also draw a bigger share of capital requests\nthan of the capital plan",
+        f"FY2027. Each point is an agency, placed by its share of the {n_cap:,} capital requests (across)\n"
+        f"and its share of the ${cap_bn:.1f} billion in commitments the City planned for FY2027 (up).\n"
+        "The dashed line marks equal shares.",
+        "Sources: community board budget requests (NYC DCP and OMB); OMB Capital Commitment Plan,\nSeptember 2026 (NYC Open Data).",
+        os.path.join(OUT, "3_capital_fy2027.png"), hi=32, box=(5.6, 5.0), detail_w=4.3,
+        prefer={"Housing Preservation (HPD)": "b", "Correction": "r", "Education (DOE + SCA)": "r", "Environmental Protection": "l", "Health + Hospitals": "r"})
 
 # ---- 4. Capital trends, one agency per panel ---------------------------------------------------
 P = ["Parks", "Transportation", "Environmental Protection", "Education (DOE + SCA)", "Housing Preservation (HPD)"]
