@@ -82,21 +82,27 @@ CAP = pd.read_csv(os.path.join(D, "capital_plan_by_project_type.csv"), dtype={"a
 EXP_TOT = pd.read_csv(os.path.join(D, "expense_by_agency.csv")).groupby("fy").all_funds_net_intra_city.sum()
 os.makedirs(OUT, exist_ok=True)
 
-# ---- 1. Top ten topics, grouped and colored by agency ----------------------------------------------
+# ---- 1. Top 20 topics, grouped and colored by agency ----------------------------------------------
 name = pd.read_csv(os.path.join(D, "topics.csv")).set_index("topic")["name"].to_dict()
 SHORT_T = {"Police officers, precincts and equipment": "Police officers and precincts"}
-SHORT_A = {"Environmental Protection": "Env. Protection", "Housing Preservation (HPD)": "Housing (HPD)", "Education (DOE + SCA)": "Education"}
+SHORT_A = {"Environmental Protection": "Env. Protection", "Housing Preservation (HPD)": "Housing (HPD)", "Education (DOE + SCA)": "Education",
+           "Health & Mental Hygiene": "Health (DOHMH)", "Youth & Community Development": "Youth (DYCD)", "MTA / NYC Transit": "MTA"}
+TOP, SPLIT = 20, "#e3e3e3"
 g = REQ[REQ.fy == 2027].assign(tname=lambda x: x.topic.map(name)); N = len(g)
+vc = g.tname.value_counts()
+vc = vc[vc >= vc.iloc[TOP - 1]]  # keep every topic tied with the 20th
 rows = []
-for t, n in g.tname.value_counts().head(10).items():
+for t, n in vc.items():
     s = g[g.tname == t].group.value_counts()
     rows.append(dict(topic=t, main=s.index[0], total=100 * n / N, main_share=100 * s.iloc[0] / N))
 df = pd.DataFrame(rows)
 order = df.groupby("main").total.sum().sort_values(ascending=False).index.tolist()
-assert len(order) <= 8, order
-color = {a: SLOTS[i] for i, a in enumerate(order)}
-fig = plt.figure(figsize=(9, 5.9), dpi=200)
-ax = fig.add_axes([0.50, 0.08, 0.44, 0.72])
+color = {a: AGENCY_COLOR.get(a, OTHER) for a in order}
+units = len(df) + 0.5 * (len(order) - 1) + 0.7
+UNIT, TOP_IN, BOT_IN = 0.27, 1.25, 0.62
+H = units * UNIT + TOP_IN + BOT_IN
+fig = plt.figure(figsize=(9, H), dpi=200)
+ax = fig.add_axes([0.50, BOT_IN / H, 0.44, units * UNIT / H])
 pos, ys, groups = 0.0, [], []
 for a in order:
     sub = df[df.main == a].sort_values("total", ascending=False); top_y = pos
@@ -109,7 +115,7 @@ for y, r in ys:
     other = r.total - r.main_share
     if other > px_to_x(ax, 4):
         rounded_hbar(ax, y, 0, r.main_share, 0.62, color[r.main], round_end=False)
-        rounded_hbar(ax, y, r.main_share + gap, r.total, 0.62, GRAY)
+        rounded_hbar(ax, y, r.main_share + gap, r.total, 0.62, SPLIT)
     else:
         rounded_hbar(ax, y, 0, r.total, 0.62, color[r.main])
     ax.text(r.total + 0.18, y, f"{r.total:.1f}%", va="center", fontsize=9.5, color=INK)
@@ -128,9 +134,14 @@ for a, y0, y1 in groups:
     names.append(ax.text(nx, (y0 + y1) / 2, SHORT_A.get(a, a), transform=tr, ha="right", va="center", fontsize=10, fontweight="bold", color=INK))
 fig.canvas.draw()
 assert min(t.get_window_extent(R).x0 for t in names) > 0, "agency names run off the left edge"
-header(fig, "Park repairs top what community boards ask for",
-       f"Share of all {N:,} FY2027 budget requests, for the top 10 of 50 topics. Each topic sits under the agency that\ngets most of its requests. Gray is the part of a topic sent to other agencies.",
-       "Source: community board budget requests, FY2027 (NYC DCP and OMB). Topics assigned by Claude; a blind second labeling agreed on 94% of a sample.")
+WORD = {2: "two", 3: "three", 4: "four", 5: "five"}
+tie = f" ({len(df)} bars, since {WORD.get(len(df) - TOP + 1, len(df) - TOP + 1)} tie for {TOP}th)" if len(df) > TOP else ""
+fig.text(0.012, 1 - 0.18 / H, "Park repairs and upgrades top what community boards ask for", fontsize=14, fontweight="bold", color=INK, va="top")
+fig.text(0.012, 1 - 0.55 / H, f"Share of all {N:,} FY2027 budget requests, for the top {TOP} of {len(name)} topics{tie}.\n"
+         "Each topic sits under the agency that gets most of its requests. Agencies outside the eight with colors are gray,\n"
+         "and light gray is the part of a topic sent to other agencies.", fontsize=10, color=INK2, va="top")
+fig.text(0.012, 0.12 / H, "Source: community board budget requests, FY2027 (NYC DCP and OMB). Topics assigned by an LLM (Claude Sonnet 5.5);\n"
+         "a second run by Claude Opus 5.5 on a random sample of 200 requests gave the same topics about 94% of the time.", fontsize=8, color=INK2, va="bottom")
 fig.savefig(os.path.join(OUT, "1_top_topics_fy2027.png"), dpi=200)
 
 # ---- 2 and 3. FY2027 butterflies: share of requests vs share of the money -----------------------
@@ -191,10 +202,13 @@ for (cx, cy), grp in zip(cells, P):
     ax.text(2019.6, 35.0, NAME.get(grp, grp), fontsize=10.5, fontweight="bold", color=INK, va="bottom")
 lx = X0 + 2 * (W + GX); ly = Y0 + H * 0.35
 fig.text(lx, ly + 0.11, "How to read each panel", fontsize=9.5, fontweight="bold", color=INK)
-fig.add_artist(plt.Line2D([lx, lx + 0.03], [ly + 0.07, ly + 0.07], color=AGENCY_COLOR["Parks"], lw=2, transform=fig.transFigure))
-fig.text(lx + 0.04, ly + 0.07, "Share of capital requests,\nin the agency's color", fontsize=9, color=INK, va="center")
-fig.add_artist(plt.Line2D([lx, lx + 0.03], [ly - 0.02, ly - 0.02], color=INK2, lw=2, transform=fig.transFigure))
-fig.text(lx + 0.04, ly - 0.02, "Share of the capital\ncommitment plan", fontsize=9, color=INK, va="center")
+SEG, SGAP = 0.011, 0.003  # the requests key shows every panel's color, one short segment each
+for j, grp in enumerate(P):
+    fig.add_artist(plt.Line2D([lx + j * (SEG + SGAP), lx + j * (SEG + SGAP) + SEG], [ly + 0.07, ly + 0.07], color=AGENCY_COLOR[grp], lw=2, solid_capstyle="butt", transform=fig.transFigure))
+KW = len(P) * SEG + (len(P) - 1) * SGAP
+fig.add_artist(plt.Line2D([lx, lx + KW], [ly - 0.02, ly - 0.02], color=INK2, lw=2, solid_capstyle="butt", transform=fig.transFigure))
+fig.text(lx + KW + 0.012, ly + 0.07, "Share of capital requests,\nin each panel's agency color", fontsize=9, color=INK, va="center")
+fig.text(lx + KW + 0.012, ly - 0.02, "Share of the capital\ncommitment plan", fontsize=9, color=INK, va="center")
 header(fig, "Boards' capital requests barely moved while the capital plan shifted toward housing and water",
        "Each agency's share of all capital requests and of the City's capital commitment plan, FY2020 to FY2027.",
        "Sources: community board budget requests (NYC DCP and OMB); OMB Capital Commitment Plans, September of each fiscal year (NYC Open Data).")
