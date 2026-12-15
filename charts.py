@@ -212,11 +212,11 @@ fig.canvas.draw()
 assert min(t.get_window_extent(R).x0 for t in names) > 0, "agency names run off the left edge"
 WORD = {2: "two", 3: "three", 4: "four", 5: "five"}
 tie = f" ({len(df)} bars, since {WORD.get(len(df) - TOP + 1, len(df) - TOP + 1)} tie for {TOP}th)" if len(df) > TOP else ""
-fig.text(0.012, 1 - 0.18 / H, "Park repairs and upgrades top what community boards ask for", fontsize=14, fontweight="bold", color=INK, va="top")
+fig.text(0.012, 1 - 0.18 / H, "Park repairs and upgrades top what Community Boards ask for", fontsize=14, fontweight="bold", color=INK, va="top")
 fig.text(0.012, 1 - 0.55 / H, f"Share of all {N:,} FY2027 budget requests, for the top {TOP} of {len(name)} topics{tie}.\n"
          "Each topic sits under the agency that gets most of its requests. Agencies outside the eight with colors are gray,\n"
          "and light gray is the part of a topic sent to other agencies.", fontsize=10, color=INK2, va="top")
-fig.text(0.012, 0.12 / H, "Source: community board budget requests, FY2027 (NYC DCP and OMB). Topics assigned by an LLM (Claude Sonnet 5.5);\n"
+fig.text(0.012, 0.12 / H, "Source: Community Board budget requests, FY2027 (NYC DCP and OMB). Topics assigned by an LLM (Claude Sonnet 5.5);\n"
          "a second run by Claude Opus 5.5 on a random sample of 200 requests gave the same topics about 94% of the time.", fontsize=8, color=INK2, va="bottom")
 fig.savefig(os.path.join(OUT, "1_top_topics_fy2027.png"), dpi=200)
 
@@ -237,7 +237,7 @@ scatter(rows, "Share of expense requests", "Share of the expense budget",
         f"and its share of the ${exp_bn:.0f} billion adopted expense budget (up), counting the pensions, fringe\n"
         "benefits, and debt service the City budgets centrally for it, as OMB allocates them. The dashed\n"
         "line marks equal shares.",
-        "Sources: community board budget requests (NYC DCP and OMB); OMB adopted expense budget and\nAdditional Costs Allocation (NYC Open Data).",
+        "Sources: Community Board budget requests (NYC DCP and OMB); OMB adopted expense budget and\nAdditional Costs Allocation (NYC Open Data).",
         os.path.join(OUT, "2_expense_fy2027.png"), hi=36, box=(13.5, 5.2), detail_w=6.2,
         prefer={"Education (DOE + SCA)": "r", "Social services (HRA + DHS)": "r"}, callouts={"Transportation": (15.4, 8.2), "Parks": (17.2, 5.0)})
 CAP = ["Parks", "Police", "Public libraries", "Transportation", "Sanitation", "Fire", "MTA / NYC Transit", "NYCHA", "Small Business + EDC",
@@ -248,7 +248,7 @@ scatter(rows, "Share of capital requests", "Share of the capital commitment plan
         f"FY2027. Each point is an agency, placed by its share of the {n_cap:,} capital requests (across)\n"
         f"and its share of the ${cap_bn:.1f} billion in commitments the City planned for FY2027 (up).\n"
         "The dashed line marks equal shares.",
-        "Sources: community board budget requests (NYC DCP and OMB); OMB Capital Commitment Plan,\nSeptember 2026 (NYC Open Data).",
+        "Sources: Community Board budget requests (NYC DCP and OMB); OMB Capital Commitment Plan,\nSeptember 2026 (NYC Open Data).",
         os.path.join(OUT, "3_capital_fy2027.png"), hi=32, box=(5.6, 5.0), detail_w=4.3,
         prefer={"Housing Preservation (HPD)": "b", "Correction": "r", "Education (DOE + SCA)": "r", "Environmental Protection": "l", "Health + Hospitals": "r"})
 
@@ -294,5 +294,5 @@ fig.text(lx + KW + 0.012, ly + 0.07, "Share of capital requests,\nin each panel'
 fig.text(lx + KW + 0.012, ly - 0.02, "Share of the capital\ncommitment plan", fontsize=9, color=INK, va="center")
 header(fig, "Boards' capital requests barely moved while the capital plan shifted toward housing and water",
        "Each agency's share of all capital requests and of the City's capital commitment plan, FY2020 to FY2027.",
-       "Sources: community board budget requests (NYC DCP and OMB); OMB Capital Commitment Plans, September of each fiscal year (NYC Open Data).")
+       "Sources: Community Board budget requests (NYC DCP and OMB); OMB Capital Commitment Plans, September of each fiscal year (NYC Open Data).")
 fig.savefig(os.path.join(OUT, "4_capital_trends.png"), dpi=200)
