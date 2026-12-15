@@ -268,7 +268,7 @@ for (cx, cy), grp in zip(cells, P):
     ax.tick_params(length=0); ax.tick_params(axis="y", pad=7)
     for lbl, ha in zip(ax.get_xticklabels(), ("left", "right")): lbl.set_ha(ha)
     for sp in ax.spines.values(): sp.set_visible(False)
-    col = AGENCY_COLOR[grp]
+    col = BLUE  # the same two colors in every panel: requests blue, plan gray
     xs = np.arange(2023.3, 2027.01, 0.05)
     dense = [np.interp(xs, s.index, s[cn]) for cn in ("cap_share", "cap_req_share")]
     taken = []
@@ -285,12 +285,10 @@ for (cx, cy), grp in zip(cells, P):
     ax.text(2019.6, 35.0, NAME.get(grp, grp), fontsize=10.5, fontweight="bold", color=INK, va="bottom")
 lx = X0 + 2 * (W + GX); ly = Y0 + H * 0.35
 fig.text(lx, ly + 0.11, "How to read each panel", fontsize=9.5, fontweight="bold", color=INK)
-SEG, SGAP = 0.011, 0.003  # the requests key shows every panel's color, one short segment each
-for j, grp in enumerate(P):
-    fig.add_artist(plt.Line2D([lx + j * (SEG + SGAP), lx + j * (SEG + SGAP) + SEG], [ly + 0.07, ly + 0.07], color=AGENCY_COLOR[grp], lw=2, solid_capstyle="butt", transform=fig.transFigure))
-KW = len(P) * SEG + (len(P) - 1) * SGAP
-fig.add_artist(plt.Line2D([lx, lx + KW], [ly - 0.02, ly - 0.02], color=INK2, lw=2, solid_capstyle="butt", transform=fig.transFigure))
-fig.text(lx + KW + 0.012, ly + 0.07, "Share of capital requests,\nin each panel's agency color", fontsize=9, color=INK, va="center")
+KW = 0.06
+fig.add_artist(plt.Line2D([lx, lx + KW], [ly + 0.07, ly + 0.07], color=BLUE, lw=2, solid_capstyle="round", transform=fig.transFigure))
+fig.add_artist(plt.Line2D([lx, lx + KW], [ly - 0.02, ly - 0.02], color=INK2, lw=2, solid_capstyle="round", transform=fig.transFigure))
+fig.text(lx + KW + 0.012, ly + 0.07, "Share of capital\nrequests", fontsize=9, color=INK, va="center")
 fig.text(lx + KW + 0.012, ly - 0.02, "Share of the capital\ncommitment plan", fontsize=9, color=INK, va="center")
 header(fig, "Boards' capital requests barely moved while the capital plan shifted toward housing and water",
        "Each agency's share of all capital requests and of the City's capital commitment plan, FY2020 to FY2027.",
