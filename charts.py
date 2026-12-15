@@ -1,4 +1,4 @@
-"""The four charts in the Substack post, as static PNGs in charts/.
+"""The three charts in the Substack post, as static PNGs in charts/.
 
     charts.py
 
@@ -251,46 +251,3 @@ scatter(rows, "Share of capital requests", "Share of the capital commitment plan
         "Sources: Community Board budget requests (NYC DCP and OMB); OMB Capital Commitment Plan,\nSeptember 2026 (NYC Open Data).",
         os.path.join(OUT, "3_capital_fy2027.png"), hi=32, box=(5.6, 5.0), detail_w=4.3,
         prefer={"Housing Preservation (HPD)": "b", "Correction": "r", "Education (DOE + SCA)": "r", "Environmental Protection": "l", "Health + Hospitals": "r"})
-
-# ---- 4. Capital trends, one agency per panel ---------------------------------------------------
-P = ["Parks", "Transportation", "Environmental Protection", "Education (DOE + SCA)", "Housing Preservation (HPD)"]
-NAME = {"Education (DOE + SCA)": "Education (DOE + SCA)", "Housing Preservation (HPD)": "Housing (HPD)"}
-fig = plt.figure(figsize=(9, 6.2), dpi=200)
-W, H, X0, Y0, GX, GY = 0.27, 0.30, 0.07, 0.10, 0.045, 0.12
-cells = [(0, 1), (1, 1), (2, 1), (0, 0), (1, 0)]
-for (cx, cy), grp in zip(cells, P):
-    ax = fig.add_axes([X0 + cx * (W + GX), Y0 + cy * (H + GY), W, H])
-    s = T[T.group == grp].set_index("fy").sort_index()
-    ax.set_ylim(0, 33); ax.set_xlim(2019.6, 2027.4)
-    for yv in (0, 10, 20, 30): ax.axhline(yv, color=GRID, lw=0.8, zorder=0)
-    ax.set_yticks([0, 10, 20, 30]); ax.set_yticklabels(["0%", "10%", "20%", "30%"] if cx == 0 else [], fontsize=8.5, color=INK2)
-    ax.set_xticks([2020, 2027]); ax.set_xticklabels(["FY2020", "FY2027"], fontsize=8.5, color=INK2)
-    ax.tick_params(length=0); ax.tick_params(axis="y", pad=7)
-    for lbl, ha in zip(ax.get_xticklabels(), ("left", "right")): lbl.set_ha(ha)
-    for sp in ax.spines.values(): sp.set_visible(False)
-    col = BLUE  # the same two colors in every panel: requests blue, plan gray
-    xs = np.arange(2023.3, 2027.01, 0.05)
-    dense = [np.interp(xs, s.index, s[cn]) for cn in ("cap_share", "cap_req_share")]
-    taken = []
-    for colname, c_, lab in (("cap_share", INK2, "Plan"), ("cap_req_share", col, "Requests")):
-        ax.plot(s.index, s[colname], color=c_, lw=2, solid_capstyle="round", solid_joinstyle="round", zorder=3)
-        ax.scatter([2027], [s.loc[2027, colname]], s=22, color=c_, zorder=4, edgecolors=SURF, linewidths=1.2)
-        y = s.loc[2027, colname]; h = 2.3
-        def clear(lo, hi):
-            return all(((v < lo - 0.4) | (v > hi + 0.4)).all() for v in dense) and all(hi < a or lo > b for a, b in taken)
-        cands = [b for off in (1.2, 2.5, 4.0, 5.5, 7.0, 8.5) for b in ((y + off, y + off + h), (y - off - h, y - off)) if b[0] > 0.3 and b[1] < 32.5]
-        lo, hi = next((b for b in cands if clear(*b)), cands[0])
-        taken.append((lo, hi))
-        ax.text(2027.0, lo, f"{lab} {y:.1f}%", ha="right", va="bottom", fontsize=8.5, color=INK)
-    ax.text(2019.6, 35.0, NAME.get(grp, grp), fontsize=10.5, fontweight="bold", color=INK, va="bottom")
-lx = X0 + 2 * (W + GX); ly = Y0 + H * 0.35
-fig.text(lx, ly + 0.11, "How to read each panel", fontsize=9.5, fontweight="bold", color=INK)
-KW = 0.06
-fig.add_artist(plt.Line2D([lx, lx + KW], [ly + 0.07, ly + 0.07], color=BLUE, lw=2, solid_capstyle="round", transform=fig.transFigure))
-fig.add_artist(plt.Line2D([lx, lx + KW], [ly - 0.02, ly - 0.02], color=INK2, lw=2, solid_capstyle="round", transform=fig.transFigure))
-fig.text(lx + KW + 0.012, ly + 0.07, "Share of capital\nrequests", fontsize=9, color=INK, va="center")
-fig.text(lx + KW + 0.012, ly - 0.02, "Share of the capital\ncommitment plan", fontsize=9, color=INK, va="center")
-header(fig, "Boards' capital requests barely moved while the capital plan shifted toward housing and water",
-       "Each agency's share of all capital requests and of the City's capital commitment plan, FY2020 to FY2027.",
-       "Sources: Community Board budget requests (NYC DCP and OMB); OMB Capital Commitment Plans, September of each fiscal year (NYC Open Data).")
-fig.savefig(os.path.join(OUT, "4_capital_trends.png"), dpi=200)

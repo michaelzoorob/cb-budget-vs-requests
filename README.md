@@ -1,8 +1,8 @@
 # Budget requests vs the adopted budget
 
-This repo compares community boards' budget requests with the City's adopted budget, agency by agency, for FY2020 to FY2027. It holds the code and data behind the Substack post "What Do Community Boards Ask the City to Fund?". `data/facts.json` has every number the post cites.
+This repo compares Community Boards' FY2027 budget requests with the City's adopted FY2027 budget, agency by agency, and tracks the requests from FY2020 to FY2027. It holds the code and data behind the Substack post "What Do Community Boards Ask the City to Fund?". `data/facts.json` has every number the post cites.
 
-The requests come from my [app on community board budget requests](https://nyc-cb-budget-requests.vercel.app), whose code is in a [separate repo](https://github.com/michaelzoorob/nyc-cb-budget-requests). This repo keeps a frozen copy of the request data it uses, so the post's numbers don't change when the app does.
+The requests come from my [app on Community Board budget requests](https://nyc-cb-budget-requests.vercel.app), whose code is in a [separate repo](https://github.com/michaelzoorob/nyc-cb-budget-requests). This repo keeps a frozen copy of the request data it uses, so the post's numbers don't change when the app does.
 
 ## How to run
 
@@ -12,7 +12,7 @@ Run these from the repo's folder, in order. Each step writes the files the next 
 2. `python3 extract_from_app.py APP_REPO [DATA_DIR]` rebuilds the three request files in `data/` from a checkout of the app's repo. You need it only to rebuild them (see "Request data" below).
 3. `python3 analysis.py` writes `data/budget_vs_requests_by_year.csv`, each agency group's share of requests and of the budget in each year.
 4. `python3 facts.py` writes `data/facts.json`.
-5. `python3 charts.py` writes the four charts in `charts/`.
+5. `python3 charts.py` writes the three charts in `charts/`.
 
 ## Request data
 
@@ -34,7 +34,7 @@ The app's README explains [where each year's requests come from](https://github.
 | Capital | OMB, [Capital Commitment Plan](https://data.cityofnewyork.us/d/2cmn-uidm) (2cmn-uidm) | The September plan of each fiscal year, commitments planned for that year |
 | Requests | The Register of Community Board Budget Requests, as compiled for the app (see "Request data") | FY2020 to FY2027, 29,428 requests |
 
-The publication dates are in `pull_budget.py` (`ADOPTION_PUB` and `CCP_PUB`).
+The publication dates are in `pull_budget.py` (`ADOPTION_PUB` and `CCP_PUB`). The scripts build every fiscal year from FY2020 to FY2027, and the post compares FY2027.
 
 ## Definitions
 

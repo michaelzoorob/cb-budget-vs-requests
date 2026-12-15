@@ -84,30 +84,11 @@ F["edu_social_central_req_share"] = round(k.loc[big, "req_share"].sum(), 1)
 F["groups_req_share_spread_over_2_points"] = sorted(t.groupby("group").req_share.agg(lambda x: x.max() - x.min()).loc[lambda s: s > 2].index)
 tot = e.groupby("fy").all_funds_net_intra_city.sum()
 F["budget_total_bn"] = {int(fy): round(v / 1e9, 1) for fy, v in tot.items()}
-pk = e[e.agency_number == "846"].set_index("fy").all_funds_net_intra_city
-F["parks_expense_m"] = {2020: round(pk[2020] / 1e6), 2027: round(pk[2027] / 1e6)}
-F["parks_expense_growth_pct"] = round(100 * (pk[2027] / pk[2020] - 1))
-F["budget_growth_pct"] = round(100 * (tot[2027] / tot[2020] - 1))
 plan = c.groupby("fy").amount.sum()
 F["capital_plan_bn"] = {2020: round(plan[2020] / 1e9, 1), 2027: round(plan[2027] / 1e9, 1)}
 cor = c[c.agency_number == "072"].groupby("fy").amount.sum()
 F["correction_cap_share_fy2027"] = round(100 * cor.get(2027, 0) / plan[2027], 1)
-F["correction_capital_bn"] = {2020: round(cor.get(2020, 0) / 1e9, 1), 2027: round(cor.get(2027, 0) / 1e9, 1)}
-for grp in ("Parks", "Housing Preservation (HPD)", "Environmental Protection", "Education (DOE + SCA)", "Police", "Transportation"):
-    s = t[t.group == grp].set_index("fy")
-    F["trend:" + grp] = {col: {2020: round(float(s.loc[2020, col]), 1), 2027: round(float(s.loc[2027, col]), 1),
-                              "min": round(float(s[col].min()), 1), "max": round(float(s[col].max()), 1)}
-                        for col in ("req_share", "exp_share", "exp_full_share", "cap_req_share", "cap_share")}
 F["police_req_share_by_year"] = {int(fy): round(float(v), 1) for fy, v in t[t.group == "Police"].set_index("fy").req_share.items()}
-pf_ = t[t.group == "Parks"].set_index("fy").expense_full
-F["parks_full_m"] = {2020: round(pf_[2020] / 1e6), 2027: round(pf_[2027] / 1e6)}
-F["parks_full_growth_pct"] = round(100 * (pf_[2027] / pf_[2020] - 1))
-cp = t.pivot(index="fy", columns="group", values="capital_plan")
-F["parks_capital_m"] = {2020: round(cp.loc[2020, "Parks"] / 1e6), 2027: round(cp.loc[2027, "Parks"] / 1e6)}
-F["hpd_capital_m"] = {2020: round(cp.loc[2020, "Housing Preservation (HPD)"] / 1e6), 2027: round(cp.loc[2027, "Housing Preservation (HPD)"] / 1e6)}
-grow = plan[2027] - plan[2020]
-hd_dep = sum(cp.loc[2027, g] - cp.loc[2020, g] for g in ("Housing Preservation (HPD)", "Environmental Protection"))
-F["hpd_dep_share_of_capital_growth_pct"] = round(100 * hd_dep / grow)
 F["expense_requests_fy2027"] = int((g27.type == "Expense").sum())
 F["capital_requests_fy2027"] = int((g27.type == "Capital").sum())
 json.dump(F, open(os.path.join(D, "facts.json"), "w"), indent=1)
