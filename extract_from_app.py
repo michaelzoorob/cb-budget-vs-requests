@@ -2,21 +2,18 @@
 
     extract_from_app.py APP_REPO [DATA_DIR]
 
-The three files it writes are committed in data/, so the other scripts run without the app. Run this one only
+The two files it writes are committed in data/, so the other scripts run without the app. Run this one only
 to rebuild them. APP_REPO is a checkout of the app's repo, and DATA_DIR holds the per-year request CSVs and
 Register files that the app reads (default ~/Downloads). It writes
 
 - data/requests.csv.gz, every request from FY2020 to FY2027 with its agency group, category, and topic. It
   reads the requests with the app's label_topics/prepare.py and the topics from pipeline/topic_labels.csv.
 - data/topics.csv, each topic's id and name, from pipeline/topics.py.
-- data/fy2027_repeats.csv, each FY2027 request's agency and the number of years from FY2020 to FY2027 in
-  which its board made it, from stories/fy2027.json.
 
 Agency groups combine the Department of Education with the School Construction Authority (most
 school building requests went to SCA from FY2026), the three public library systems, and the
 Economic Development Corporation with Small Business Services (EDC's City money runs through SBS).
 """
-import json
 import os
 import sys
 
@@ -64,9 +61,4 @@ r.to_csv(os.path.join(OUT, "requests.csv.gz"), index=False, compression={"method
 print(len(r), "requests by year:", r.groupby("fy").size().to_dict(), file=sys.stderr)
 
 pd.DataFrame([t[:2] for t in TOPICS], columns=["topic", "name"]).to_csv(os.path.join(OUT, "topics.csv"), index=False)
-
-Y = json.load(open(os.path.join(APP, "stories", "fy2027.json")))
-rows = Y["requests"]  # one list per request; [4] is the years requested, [6] the agency, [10] the label id
-pd.DataFrame({"label_id": [q[10] for q in rows], "agency": [Y["agencies"][q[6]] if q[6] >= 0 else "" for q in rows],
-              "years_requested": [q[4] for q in rows]}).to_csv(os.path.join(OUT, "fy2027_repeats.csv"), index=False)
-print(len(TOPICS), "topics,", len(rows), "FY2027 requests with repeat counts", file=sys.stderr)
+print(len(TOPICS), "topics", file=sys.stderr)

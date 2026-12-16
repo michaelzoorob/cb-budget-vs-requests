@@ -9,18 +9,17 @@ The requests come from my [app on Community Board budget requests](https://nyc-c
 Run these from the repo's folder, in order. Each step writes the files the next one reads. Every output is committed, so any step can run on its own. The scripts need Python 3 and the packages in `requirements.txt`, which lists the versions I used.
 
 1. `python3 pull_budget.py` pulls the adopted expense budget, HPD's payments to NYCHA, OMB's allocation of central costs to agencies, the adopted fringe benefits total, and the capital commitment plan from NYC Open Data. It writes `data/expense_by_agency.csv`, `data/nycha_payments.csv`, `data/central_cost_allocation.csv`, `data/fringe_benefits_adopted.csv`, and `data/capital_plan_by_project_type.csv`. It stops without writing anything if a year's total does not match the Comptroller's report on that adopted budget.
-2. `python3 extract_from_app.py APP_REPO [DATA_DIR]` rebuilds the three request files in `data/` from a checkout of the app's repo. You need it only to rebuild them (see "Request data" below).
+2. `python3 extract_from_app.py APP_REPO [DATA_DIR]` rebuilds the two request files in `data/` from a checkout of the app's repo. You need it only to rebuild them (see "Request data" below).
 3. `python3 analysis.py` writes `data/budget_vs_requests_by_year.csv`, each agency group's share of requests and of the budget in each year.
 4. `python3 facts.py` writes `data/facts.json`.
 5. `python3 charts.py` writes the three charts in `charts/`.
 
 ## Request data
 
-`extract_from_app.py` built three files from the app's repo at commit [8e8822b](https://github.com/michaelzoorob/nyc-cb-budget-requests/tree/8e8822b7ba966a9510787adb28e2b730f51647e7).
+`extract_from_app.py` built two files from the app's repo at commit [8e8822b](https://github.com/michaelzoorob/nyc-cb-budget-requests/tree/8e8822b7ba966a9510787adb28e2b730f51647e7).
 
 - `data/requests.csv.gz` has one row per request (29,428 in all) with its board, agency, agency group, type (capital or expense), category, and topic.
 - `data/topics.csv` has each topic's id and name.
-- `data/fy2027_repeats.csv` has each FY2027 request's agency and the number of years from FY2020 to FY2027 in which its board made it.
 
 The app's README explains [where each year's requests come from](https://github.com/michaelzoorob/nyc-cb-budget-requests/blob/8e8822b7ba966a9510787adb28e2b730f51647e7/README.md#where-each-years-data-comes-from). To rebuild the files, `DATA_DIR` must hold the per-year request files that the app reads (default `~/Downloads`).
 

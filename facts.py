@@ -2,8 +2,7 @@
 
     facts.py
 
-Reads data/requests.csv.gz, data/budget_vs_requests_by_year.csv, the budget files, the repeat counts in
-data/fy2027_repeats.csv (years each FY2027 request was made, FY2020-FY2027) and the topic names in
+Reads data/requests.csv.gz, data/budget_vs_requests_by_year.csv, the budget files, and the topic names in
 data/topics.csv.
 """
 import json
@@ -44,16 +43,6 @@ F["catch_all_share"] = round(100 * g27.category.str.startswith("Other").mean())
 top_agency = g27.groupby("board").group.agg(lambda x: x.value_counts().index[0])
 F["boards_top_agency_parks"] = int((top_agency == "Parks").sum())
 F["boards_top_agency_dot"] = int((top_agency == "Transportation").sum())
-rp = pd.read_csv(os.path.join(D, "fy2027_repeats.csv"), dtype={"label_id": str, "agency": str}, keep_default_na=False)
-yrs = rp.years_requested
-F["repeat_share"] = round(100 * (yrs >= 2).mean())
-F["every_year_n"] = int((yrs == 8).sum())
-F["every_year_share"] = round(100 * (yrs == 8).mean())
-ag = rp.agency
-gmap = dict(zip(d.agency, d.group))
-rep = pd.DataFrame({"group": ag.map(gmap).fillna("All other"), "years": yrs})
-by = rep.groupby("group").years.agg(["size", lambda x: 100 * (x >= 2).mean()]).sort_values("size", ascending=False).head(14)
-F["repeat_share_range_14_largest_groups"] = [round(by.iloc[:, 1].min()), round(by.iloc[:, 1].max())]
 
 
 def r_(v):
@@ -67,7 +56,7 @@ F["fy2027:Social services (HRA + DHS)"] = dict(req_share=round(hs.req_share, 1),
                                                 exp_req_share=round(hs.exp_req_share, 1))
 edu_social = ["Education (DOE + SCA)", "Social Services (HRA)", "Homeless Services"]
 F["edu_social_exp_full_share"] = round(k.loc[edu_social, "exp_full_share"].sum(), 1)
-F["edu_social_req_share"] = round(k.loc[edu_social, "req_share"].sum(), 1)
+F["edu_social_exp_req_share"] = round(k.loc[edu_social, "exp_req_share"].sum(), 1)
 F["parks_dot_exp_full_share"] = round(k.loc[["Parks", "Transportation"], "exp_full_share"].sum(), 1)
 F["police_own_bn"] = round(k.loc["Police", "expense_budget"] / 1e9, 1)
 F["police_central_costs_bn"] = round((k.loc["Police", "expense_full"] - k.loc["Police", "expense_budget"]) / 1e9, 1)
@@ -81,14 +70,12 @@ F["parks_dot_cap_share"] = round(k.loc[["Parks", "Transportation"], "cap_share"]
 big = ["Education (DOE + SCA)", "Social Services (HRA)", "Homeless Services", "Pensions, debt service and central costs"]
 F["edu_social_central_exp_share"] = round(k.loc[big, "exp_share"].sum(), 1)
 F["edu_social_central_req_share"] = round(k.loc[big, "req_share"].sum(), 1)
-F["groups_req_share_spread_over_2_points"] = sorted(t.groupby("group").req_share.agg(lambda x: x.max() - x.min()).loc[lambda s: s > 2].index)
 tot = e.groupby("fy").all_funds_net_intra_city.sum()
 F["budget_total_bn"] = {int(fy): round(v / 1e9, 1) for fy, v in tot.items()}
 plan = c.groupby("fy").amount.sum()
 F["capital_plan_bn"] = {2020: round(plan[2020] / 1e9, 1), 2027: round(plan[2027] / 1e9, 1)}
 cor = c[c.agency_number == "072"].groupby("fy").amount.sum()
 F["correction_cap_share_fy2027"] = round(100 * cor.get(2027, 0) / plan[2027], 1)
-F["police_req_share_by_year"] = {int(fy): round(float(v), 1) for fy, v in t[t.group == "Police"].set_index("fy").req_share.items()}
 F["expense_requests_fy2027"] = int((g27.type == "Expense").sum())
 F["capital_requests_fy2027"] = int((g27.type == "Capital").sum())
 json.dump(F, open(os.path.join(D, "facts.json"), "w"), indent=1)
