@@ -234,9 +234,9 @@ rows = [(gr, float(k.loc[gr, "exp_req_share"]), float(k.loc[gr, "exp_full_share"
 scatter(rows, "Share of expense requests", "Share of the expense budget",
         "Parks and streets received a far bigger share of requests\nthan of the expense budget",
         f"FY2027. Each point is an agency, placed by its share of the {n_exp:,} expense requests (across)\n"
-        f"and its share of the ${exp_bn:.0f} billion adopted expense budget (up), counting the pensions, fringe\n"
-        "benefits, and debt service the City budgets centrally for it, as OMB allocates them. The dashed\n"
-        "line marks equal shares.",
+        f"and its share of the ${exp_bn:.0f} billion adopted expense budget (up). An agency’s budget includes its\n"
+        "share of the pensions, fringe benefits, and debt service that the City budgets separately,\n"
+        "as published by OMB. The dashed line marks equal shares.",
         "Sources: Community Board budget requests (NYC DCP and OMB); OMB adopted expense budget and\nAdditional Costs Allocation (NYC Open Data).",
         os.path.join(OUT, "2_expense_fy2027.png"), hi=36, box=(13.5, 5.2), detail_w=6.2,
         prefer={"Education (DOE + SCA)": "r", "Social services (HRA + DHS)": "r"}, callouts={"Transportation": (15.4, 8.2), "Parks": (17.2, 5.0)})
