@@ -175,7 +175,7 @@ df = pd.DataFrame(rows)
 order = df.groupby("main").total.sum().sort_values(ascending=False).index.tolist()
 color = {a: AGENCY_COLOR.get(a, OTHER) for a in order}
 units = len(df) + 0.5 * (len(order) - 1) + 0.7
-UNIT, TOP_IN, BOT_IN = 0.27, 1.25, 0.62
+UNIT, TOP_IN, BOT_IN = 0.27, 1.25, 0.49
 H = units * UNIT + TOP_IN + BOT_IN
 fig = plt.figure(figsize=(9, H), dpi=200)
 ax = fig.add_axes([0.50, BOT_IN / H, 0.44, units * UNIT / H])
@@ -214,10 +214,9 @@ WORD = {2: "two", 3: "three", 4: "four", 5: "five"}
 tie = f" ({len(df)} bars, since {WORD.get(len(df) - TOP + 1, len(df) - TOP + 1)} tie for {TOP}th)" if len(df) > TOP else ""
 fig.text(0.012, 1 - 0.18 / H, "Park repairs and upgrades top what Community Boards ask for", fontsize=14, fontweight="bold", color=INK, va="top")
 fig.text(0.012, 1 - 0.55 / H, f"Share of all {N:,} FY2027 budget requests, for the top {TOP} of {len(name)} topics{tie}.\n"
-         "Each topic sits under the agency that gets most of its requests. Agencies outside the eight with colors are gray,\n"
-         "and light gray is the part of a topic sent to other agencies.", fontsize=10, color=INK2, va="top")
-fig.text(0.012, 0.12 / H, "Source: Community Board budget requests, FY2027 (NYC DCP and OMB). Topics assigned by an LLM (Claude Sonnet 5.5);\n"
-         "a second run by Claude Opus 5.5 on a random sample of 200 requests gave the same topics about 94% of the time.", fontsize=8, color=INK2, va="bottom")
+         "Topics are grouped under the agency that received most of their requests.\n"
+         "The light gray part of each bar represents the portion of the topic’s requests sent to other agencies.", fontsize=10, color=INK2, va="top")
+fig.text(0.012, 0.12 / H, "Source: Community Board budget requests, FY2027 (NYC DCP and OMB). Topics assigned by an LLM (Claude Sonnet 5.5).", fontsize=8, color=INK2, va="bottom")
 fig.savefig(os.path.join(OUT, "1_top_topics_fy2027.png"), dpi=200)
 
 # ---- 2 and 3. FY2027 butterflies: share of requests vs share of the money -----------------------
