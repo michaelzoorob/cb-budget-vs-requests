@@ -232,7 +232,7 @@ EXP = ["Parks", "Aging", "Transportation", "Public libraries", "Sanitation", "Ho
        "Environmental Protection", "Police", "Fire", "Social services (HRA + DHS)", "Education (DOE + SCA)", "Unallocated citywide costs"]
 rows = [(gr, float(k.loc[gr, "exp_req_share"]), float(k.loc[gr, "exp_full_share"])) for gr in EXP]
 scatter(rows, "Share of expense requests", "Share of the expense budget",
-        "Parks and streets draw a far bigger share of requests\nthan of the expense budget",
+        "Parks and streets received a far bigger share of requests\nthan of the expense budget",
         f"FY2027. Each point is an agency, placed by its share of the {n_exp:,} expense requests (across)\n"
         f"and its share of the ${exp_bn:.0f} billion adopted expense budget (up), counting the pensions, fringe\n"
         "benefits, and debt service the City budgets centrally for it, as OMB allocates them. The dashed\n"
@@ -244,7 +244,7 @@ CAP = ["Parks", "Police", "Public libraries", "Transportation", "Sanitation", "F
        "Education (DOE + SCA)", "Environmental Protection", "Housing Preservation (HPD)", "Health + Hospitals", "Correction"]
 rows = [(gr, float(k.loc[gr, "cap_req_share"]), float(k.loc[gr, "cap_share"])) for gr in CAP]
 scatter(rows, "Share of capital requests", "Share of the capital commitment plan",
-        "Parks and streets also draw a bigger share of capital requests\nthan of the capital plan",
+        "Parks and streets also received a bigger share of capital requests\nthan of the capital plan",
         f"FY2027. Each point is an agency, placed by its share of the {n_cap:,} capital requests (across)\n"
         f"and its share of the ${cap_bn:.1f} billion in commitments the City planned for FY2027 (up).\n"
         "The dashed line marks equal shares.",
