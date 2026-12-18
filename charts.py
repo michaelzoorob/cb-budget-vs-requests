@@ -231,7 +231,7 @@ EXP = ["Parks", "Aging", "Transportation", "Public libraries", "Sanitation", "Ho
        "Environmental Protection", "Police", "Fire", "Social services (HRA + DHS)", "Education (DOE + SCA)", "Unallocated citywide costs"]
 rows = [(gr, float(k.loc[gr, "exp_req_share"]), float(k.loc[gr, "exp_full_share"])) for gr in EXP]
 scatter(rows, "Share of expense requests", "Share of the expense budget",
-        "Parks and streets received a far bigger share of requests\nthan of the expense budget",
+        "Parks and streets received a far bigger share of expense requests\nthan of the expense budget",
         f"FY2027. Each point is an agency, placed by its share of the {n_exp:,} expense requests (across)\n"
         f"and its share of the ${exp_bn:.0f} billion adopted expense budget (up). An agency’s budget includes its\n"
         "share of the pensions, fringe benefits, and debt service that the City budgets separately,\n"
